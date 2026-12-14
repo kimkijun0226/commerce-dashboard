@@ -22,6 +22,12 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // 공개 홈은 사용자 정보 없이 렌더링하고 세션은 SupabaseAuthProvider에서 동기화한다.
+  const access = getRouteAccess(pathname);
+  if (req.method === "GET" && pathname === "/" && access === "public") {
+    return NextResponse.next();
+  }
+
   // 기본 응답
   const res = NextResponse.next({
     request: { headers: req.headers },
@@ -53,7 +59,6 @@ export async function proxy(req: NextRequest) {
   const isAuthed = Boolean(user);
 
   // 접근 정책 결정
-  const access = getRouteAccess(pathname);
   const isGuestOnly = pathname === AUTH_URLS.LOGIN || pathname === AUTH_URLS.SIGNUP;
   const isMemberOnly = access === "authenticated" || access === "admin";
   const isSuperAdminOnly = access === "admin";
